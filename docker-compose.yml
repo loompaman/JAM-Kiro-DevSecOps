@@ -1,0 +1,53 @@
+version: '3.8'
+
+services:
+  banking-app:
+    build: .
+    ports:
+      - "8080:8080"
+    environment:
+      # VULNERABILITY: Sensitive environment variables
+      - DB_PASSWORD=BankAdmin2024!@#$
+      - API_SECRET_KEY=sk-live_1234567890abcdef
+      - ADMIN_PASSWORD=AdminPassword123!
+    volumes:
+      # VULNERABILITY: Mounting sensitive host directories
+      - /etc/passwd:/etc/passwd:ro
+      - /var/log:/app/logs
+    # VULNERABILITY: Running as root user
+    user: root
+    
+  database:
+    image: mysql:8.0
+    ports:
+      # VULNERABILITY: Database exposed on all interfaces
+      - "3306:3306"
+    environment:
+      # VULNERABILITY: Weak database passwords
+      - MYSQL_ROOT_PASSWORD=root123
+      - MYSQL_DATABASE=banking_production
+      - MYSQL_USER=bank_user
+      - MYSQL_PASSWORD=password123
+    volumes:
+      # VULNERABILITY: Database files in insecure location
+      - ./data:/var/lib/mysql
+    # COMPLIANCE ISSUE: No database encryption
+    command: --default-authentication-plugin=mysql_native_password --skip-ssl
+    
+  redis:
+    image: redis:alpine
+    ports:
+      # VULNERABILITY: Redis exposed without authentication
+      - "6379:6379"
+    # VULNERABILITY: No password protection
+    command: redis-server --appendonly yes
+    
+  # VULNERABILITY: Development tools in production
+  phpmyadmin:
+    image: phpmyadmin/phpmyadmin
+    ports:
+      - "8081:80"
+    environment:
+      - PMA_HOST=database
+      - PMA_USER=root
+      - PMA_PASSWORD=root123
